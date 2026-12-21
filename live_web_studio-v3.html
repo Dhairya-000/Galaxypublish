@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Web Studio — Build, Run, Compress & Publish</title>
+  <style>
+    :root {
+      --bg-app: #0d1117;
+      --bg-header: #161b22;
+      --bg-panel: #1c2128;
+      --bg-editor: #0d1117;
+      --bg-hover: #2d333b;
+      --border: #30363d;
+      --text-main: #e6edf3;
+      --text-muted: #8b949e;
+      --accent: #2f81f7;
+      --accent-hover: #1f6feb;
+      --success: #238636;
+      --success-hover: #2ea043;
+      --warning: #d29922;
+      --danger: #f85149;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --radius: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f6f8fa;
+      --bg-header: #ffffff;
+      --bg-panel: #ffffff;
+      --bg-editor: #f9fafb;
+      --bg-hover: #eaeef2;
+      --border: #d0d7de;
+      --text-main: #1f2328;
+      --text-muted: #656d76;
+      --accent: #0969da;
+      --accent-hover: #0550ae;
+      --success: #1a7f37;
+      --success-hover: #116329;
+      --shadow: 0 12px 32px rgba(31, 35, 40, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    header {
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, #2f81f7, #8957e5);
+      color: #fff;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button, .btn-label {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text-main);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    button:hover, .btn-label:hover { background: var(--bg-hover); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+    .btn-publish {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-publish:hover { background: var(--success-hover); border-color: var(--success-hover); }
+
+    .theme-switch {
+      display: inline-flex;
+      align-items: center;
+      cursor: pointer;
+      padding-left: 4px;
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 24px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background-color: #374151;
+      border-radius: 24px;
+      transition: 0.25s;
+    }
+    .slider::before {
+      content: "🌙";
+      position: absolute;
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.25s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+    }
+    input:checked + .slider { background-color: #2f81f7; }
+    input:checked + .slider::before {
+      content: "☀️";
+      transform: translateX(22px);
+    }
+
+    input[type="file"] { display: none; }
+
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+
+    .pane-editor {
+      width: 48%;
+      min-width: 240px;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+    }
+
+    .resizer {
+      width: 6px;
+      cursor: col-resize;
+      background: transparent;
+      transition: background 0.15s;
+    }
+    .resizer:hover, .resizer.dragging { background: var(--accent); }
+
+    .pane-preview {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      min-width: 240px;
+    }
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border);
+      padding: 0 8px;
+    }
+    .tab-group { display: flex; }
+    .tab {
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      cursor: pointer;
+    }
+    .tab:hover { color: var(--text-main); background: transparent; }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    .tab-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .editor-container { flex: 1; position: relative; display: flex; }
+    textarea.code-input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 14px 16px;
+      background: var(--bg-editor);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      line-height: 1.55;
+      tab-size: 2;
+      display: none;
+    }
+    textarea.code-input.active { display: block; }
+
+    .preview-header {
+      background: var(--bg-header);
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 12px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    iframe#preview {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #fff;
+    }
+
+    body.viewer-mode header,
+    body.viewer-mode .pane-editor,
+    body.viewer-mode .resizer,
+    body.viewer-mode .preview-header {
+      display: none !important;
+    }
+    .viewer-fab {
+      display: none;
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 9999;
+      background: rgba(13, 17, 23, 0.88);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+      backdrop-filter: blur(8px);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      box-shadow: var(--shadow);
+    }
+    body.viewer-mode .viewer-fab { display: inline-flex; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 580px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .modal h2 { font-size: 18px; margin-bottom: 6px; }
+    .modal-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5; }
+
+    .publish-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .p-tab {
+      font-size: 12.5px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+    }
+    .p-tab.active {
+      background: var(--bg-hover);
+      border-color: var(--border);
+      color: var(--text-main);
+      font-weight: 600;
+    }
+    .p-panel { display: none; }
+    .p-panel.active { display: block; }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .field input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg-editor);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 13px;
+    }
+    .field input.mono { font-family: var(--font-mono); font-size: 12px; }
+    .hint { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
+
+    .share-row { display: flex; gap: 8px; }
+    .share-row input { flex: 1; }
+
+    .status-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      line-height: 1.5;
+      border: 1px solid var(--border);
+      background: var(--bg-editor);
+      display: none;
+    }
+    .status-box.show { display: block; }
+    .status-box.ok { border-color: var(--success); }
+    .status-box.err { border-color: var(--danger); color: var(--danger); }
+    .status-box a { color: var(--accent); word-break: break-all; font-weight: 600; }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--bg-header);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 768px) {
+      .workspace { flex-direction: column; }
+      .pane-editor {
+        width: 100% !important;
+        height: 48%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .resizer { display: none; }
+      .pane-preview { height: 52%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">&lt;/&gt;</div>
+      <span>Live Web Studio</span>
+    </div>
+
+    <div class="toolbar">
+      <label class="btn-label" title="Upload HTML, CSS, and/or JS files">
+        📁 Upload
+        <input type="file" id="fileUpload" accept=".html,.htm,.css,.js" multiple />
+      </label>
+
+      <button class="btn-primary" id="runBtn" title="Run code (Ctrl/Cmd + Enter)">▶ Run</button>
+      <button id="saveLocalBtn" title="Save in this browser">💾 Save</button>
+      <button class="btn-publish" id="publishBtn" title="Publish your website live on the internet">🚀 Publish Live</button>
+      <button id="downloadBtn" title="Download standalone index.html">⬇ Download</button>
+      <button id="clearBtn" title="Clear editors">🗑</button>
+
+      <label class="theme-switch" title="Toggle Light / Dark Mode">
+        <div class="switch">
+          <input type="checkbox" id="themeToggle" />
+          <span class="slider"></span>
+        </div>
+      </label>
+    </div>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <section class="pane-editor" id="editorPane">
+      <div class="tabs">
+        <div class="tab-group">
+          <button class="tab active" data-tab="html">HTML</button>
+          <button class="tab" data-tab="css">CSS</button>
+          <button class="tab" data-tab="js">JS</button>
+        </div>
+        <div class="tab-actions">
+          <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
+            <input type="checkbox" id="autoRun" checked /> Auto-run
+          </label>
+        </div>
+      </div>
+
+      <div class="editor-container">
+        <textarea id="code-html" class="code-input active" spellcheck="false" placeholder="Write or upload your HTML here..."></textarea>
+        <textarea id="code-css" class="code-input" spellcheck="false" placeholder="/* Write or upload your CSS here... */"></textarea>
+        <textarea id="code-js" class="code-input" spellcheck="false" placeholder="// Write or upload your JavaScript here..."></textarea>
+      </div>
+    </section>
+
+    <div class="resizer" id="resizer"></div>
+
+    <section class="pane-preview">
+      <div class="preview-header">
+        <span>Live Preview</span>
+        <button id="openNewTabBtn" style="padding:3px 8px;font-size:11px;">↗ Fullscreen</button>
+      </div>
+      <iframe id="preview" sandbox="allow-scripts allow-modals allow-forms allow-same-origin allow-popups"></iframe>
+    </section>
+  </main>
+
+  <button class="viewer-fab" id="exitViewerBtn">✏️ Edit Code</button>
+
+  <!-- Publish & Share Modal -->
+  <div class="modal-backdrop" id="publishModal">
+    <div class="modal">
+      <h2>Publish Your Website Live</h2>
+      <p class="modal-sub">
+        Deploy directly to a real public <strong>https://</strong> URL that opens on any phone or computer, or copy a compressed portable link.
+      </p>
+
+      <div class="publish-tabs">
+        <button class="p-tab active" data-ptab="github">🐙 GitHub Pages (Free)</button>
+        <button class="p-tab" data-ptab="netlify">⚡ Netlify Drop</button>
+        <button class="p-tab" data-ptab="link">🔗 Share Link</button>
+      </div>
+
+      <!-- Tab 1: GitHub Pages 1-click publish -->
+      <div class="p-panel active" id="panel-github">
+        <div class="field">
+          <label>GitHub Personal Access Token (stored only in your browser)</label>
+          <input type="password" id="ghToken" class="mono" placeholder="ghp_... or github_pat_..." />
+          <div class="hint">
+            Create a token at <strong>github.com → Settings → Developer settings → Personal access tokens</strong> with <code>repo</code> / <code>Contents</code> + <code>Pages</code> write permission.
+          </div>
+        </div>
+        <div class="field">
+          <label>Repository Name (created automatically if it doesn't exist)</label>
+          <input type="text" id="ghRepo" placeholder="my-live-site" />
+        </div>
+        <div class="field">
+          <label>File Path</label>
+          <input type="text" id="ghPath" value="index.html" />
+        </div>
+        <button class="btn-publish" id="ghDeployBtn" style="width:100%;justify-content:center;padding:10px;">
+          🚀 Publish to GitHub Pages Now
+        </button>
+        <div class="status-box" id="ghStatus"></div>
+      </div>
+
+      <!-- Tab 2: Netlify Drop -->
+      <div class="p-panel" id="panel-netlify">
+        <p class="hint" style="font-size:13px;margin-bottom:12px;">
+          No token or account setup needed: download your combined <code>index.html</code>, put it inside a folder (or drag it directly), and drop it on Netlify for an instant live <strong>https://</strong> URL.
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-primary" id="downloadIndexBtn">1. Download index.html</button>
+          <button class="btn-publish" id="openNetlifyBtn">2. Open Netlify Drop ↗</button>
+        </div>
+      </div>
+
+      <!-- Tab 3: Compressed URL Hash Link -->
+      <div class="p-panel" id="panel-link">
+        <div class="field">
+          <label>Editor + Preview Link</label>
+          <div class="share-row">
+            <input type="text" id="shareEditUrl" class="mono" readonly />
+            <button class="btn-primary" data-copy="shareEditUrl">Copy</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Fullscreen Website Only Link</label>
+          <div class="share-row">
+            <input type="text" id="shareViewUrl" class="mono" readonly />
+            <button class="btn-publish" data-copy="shareViewUrl">Copy</button>
+          </div>
+        </div>
+        <div class="status-box show" id="linkNotice" style="display:none;border-color:var(--warning);color:var(--warning);"></div>
+        <div class="hint" id="linkSizeInfo"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="closeModalBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DEFAULT_HTML = `<div class="card">
+  <h1>Hello, Web Studio!</h1>
+  <p>Edit your HTML, CSS, and JS—or upload files—then click <strong>Publish Live</strong> to get a real public website URL.</p>
+  <button id="demoBtn">Click Me</button>
+  <p id="count">Clicks: 0</p>
+</div>`;
+
+    const DEFAULT_CSS = `body {
+  font-family: system-ui, sans-serif;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+  color: #1e293b;
+}
+.card {
+  background: white;
+  padding: 2rem;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  text-align: center;
+  max-width: 420px;
+}
+button {
+  background: #2f81f7;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 15px;
+  cursor: pointer;
+}
+button:hover { background: #1f6feb; }`;
+
+    const DEFAULT_JS = `let clicks = 0;
+document.getElementById('demoBtn').addEventListener('click', () => {
+  clicks++;
+  document.getElementById('count').textContent = 'Clicks: ' + clicks;
+});`;
+
+    const htmlEl = document.getElementById('code-html');
+    const cssEl = document.getElementById('code-css');
+    const jsEl = document.getElementById('code-js');
+    const preview = document.getElementById('preview');
+    const autoRunEl = document.getElementById('autoRun');
+    const themeToggle = document.getElementById('themeToggle');
+    const toastEl = document.getElementById('toast');
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toastEl.classList.remove('show'), 2500);
+    }
+
+    function bytesToBase64Url(bytes) {
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function base64UrlToBytes(str) {
+      let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    // Compressed encoding (deflate-raw via native CompressionStream) with fallback
+    async function encodeState(obj) {
+      const rawBytes = new TextEncoder().encode(JSON.stringify(obj));
+      const rawB64 = bytesToBase64Url(rawBytes);
+
+      if (typeof CompressionStream === 'function') {
+        try {
+          const cs = new CompressionStream('deflate-raw');
+          const writer = cs.writable.getWriter();
+          writer.write(rawBytes);
+          writer.close();
+          const compressedBuf = await new Response(cs.readable).arrayBuffer();
+          const compB64 = 'z_' + bytesToBase64Url(new Uint8Array(compressedBuf));
+          if (compB64.length < rawB64.length) {
+            return { encoded: compB64, rawLen: rawB64.length, compressed: true };
+          }
+        } catch {}
+      }
+      return { encoded: rawB64, rawLen: rawB64.length, compressed: false };
+    }
+
+    async function decodeState(str) {
+      if (str.startsWith('z_') && typeof DecompressionStream === 'function') {
+        const compBytes = base64UrlToBytes(str.slice(2));
+        const ds = new DecompressionStream('deflate-raw');
+        const writer = ds.writable.getWriter();
+        writer.write(compBytes);
+        writer.close();
+        const decompressedBuf = await new Response(ds.readable).arrayBuffer();
+        return JSON.parse(new TextDecoder().decode(decompressedBuf));
+      }
+      return JSON.parse(new TextDecoder().decode(base64UrlToBytes(str)));
+    }
+
+    function buildDocument() {
+      const h = htmlEl.value;
+      const c = cssEl.value;
+      const j = jsEl.value;
+
+      if (/<html[\s>]/i.test(h) || /<!doctype/i.test(h)) {
+        let doc = h;
+        if (c.trim()) {
+          const styleTag = `\n<style>\n${c}\n</style>\n`;
+          doc = /<\/head>/i.test(doc) ? doc.replace(/<\/head>/i, styleTag + '</head>') : styleTag + doc;
+        }
+        if (j.trim()) {
+          const scriptTag = `\n<script>\n${j}\n<\/script>\n`;
+          doc = /<\/body>/i.test(doc) ? doc.replace(/<\/body>/i, scriptTag + '</body>') : doc + scriptTag;
+        }
+        return doc;
+      }
+
+      return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+${c}
+</style>
+</head>
+<body>
+${h}
+<script>
+${j}
+<\/script>
+</body>
+</html>`;
+    }
+
+    function runCode() {
+      preview.srcdoc = buildDocument();
+    }
+
+    function downloadHtml(filename = 'index.html') {
+      const blob = new Blob([buildDocument()], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded ${filename}`);
+    }
+
+    let runTimer;
+    [htmlEl, cssEl, jsEl].forEach((el) => {
+      el.addEventListener('input', () => {
+        if (autoRunEl.checked) {
+          clearTimeout(runTimer);
+          runTimer = setTimeout(runCode, 250);
+        }
+      });
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const s = el.selectionStart, end = el.selectionEnd;
+          el.value = el.value.substring(0, s) + '  ' + el.value.substring(end);
+          el.selectionStart = el.selectionEnd = s + 2;
+        } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          runCode();
+          showToast('Code executed');
+        }
+      });
+    });
+
+    document.querySelectorAll('.tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+        document.querySelectorAll('.code-input').forEach((ed) => ed.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('code-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      themeToggle.checked = theme === 'light';
+      localStorage.setItem('lws_theme', theme);
+    }
+    themeToggle.addEventListener('change', () => applyTheme(themeToggle.checked ? 'light' : 'dark'));
+
+    document.getElementById('fileUpload').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+      const loaded = [];
+      for (const file of files) {
+        const text = await file.text();
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (ext === 'html' || ext === 'htm') { htmlEl.value = text; loaded.push('HTML'); }
+        else if (ext === 'css') { cssEl.value = text; loaded.push('CSS'); }
+        else if (ext === 'js') { jsEl.value = text; loaded.push('JS'); }
+      }
+      runCode();
+      showToast(`Loaded: ${[...new Set(loaded)].join(', ')}`);
+      e.target.value = '';
+    });
+
+    document.getElementById('runBtn').addEventListener('click', () => { runCode(); showToast('Preview updated'); });
+    document.getElementById('saveLocalBtn').addEventListener('click', async () => {
+      const state = { h: htmlEl.value, c: cssEl.value, j: jsEl.value };
+      localStorage.setItem('lws_saved_code', JSON.stringify(state));
+      const { encoded } = await encodeState(state);
+      history.replaceState(null, '', '#code=' + encoded);
+      showToast('Saved locally');
+    });
+    document.getElementById('downloadBtn').addEventListener('click', () => downloadHtml('index.html'));
+    document.getElementById('downloadIndexBtn').addEventListener('click', () => downloadHtml('index.html'));
+    document.getElementById('openNetlifyBtn').addEventListener('click', () => window.open('https://app.netlify.com/drop', '_blank'));
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      if (!confirm('Clear HTML, CSS, and JS editors?')) return;
+      htmlEl.value = cssEl.value = jsEl.value = '';
+      runCode();
+      showToast('Editors cleared');
+    });
+    document.getElementById('openNewTabBtn').addEventListener('click', () => {
+      const url = URL.createObjectURL(new Blob([buildDocument()], { type: 'text/html;charset=utf-8' }));
+      window.open(url, '_blank');
+    });
+
+    const publishModal = document.getElementById('publishModal');
+    const ghTokenEl = document.getElementById('ghToken');
+    const ghRepoEl = document.getElementById('ghRepo');
+    const ghPathEl = document.getElementById('ghPath');
+    const ghStatus = document.getElementById('ghStatus');
+
+    async function updateShareLinks() {
+      const { encoded, rawLen, compressed } = await encodeState({ h: htmlEl.value, c: cssEl.value, j: jsEl.value });
+      const baseUrl = window.location.href.split('#')[0];
+      const editUrl = `${baseUrl}#code=${encoded}`;
+      const viewUrl = `${baseUrl}#view=${encoded}`;
+      document.getElementById('shareEditUrl').value = editUrl;
+      document.getElementById('shareViewUrl').value = viewUrl;
+
+      const savings = compressed ? Math.round((1 - encoded.length / rawLen) * 100) : 0;
+      document.getElementById('linkSizeInfo').textContent = compressed
+        ? `Compressed link length: ${editUrl.length.toLocaleString()} chars (${savings}% smaller than uncompressed)`
+        : `Link length: ${editUrl.length.toLocaleString()} chars`;
+
+      const notice = document.getElementById('linkNotice');
+      const isLocal = window.location.protocol !== 'http:' && window.location.protocol !== 'https:';
+      if (isLocal) {
+        notice.style.display = 'block';
+        notice.innerHTML = '⚠️ You opened this file locally (<code>' + window.location.protocol + '</code>). Use the <strong>GitHub Pages</strong> or <strong>Netlify Drop</strong> tab above to get a real <strong>https://</strong> URL that works on other devices.';
+      } else if (editUrl.length > 8000) {
+        notice.style.display = 'block';
+        notice.innerHTML = '⚠️ Even compressed, this project is large; some messaging apps truncate long URLs. Use GitHub Pages or Netlify Drop instead.';
+      } else {
+        notice.style.display = 'none';
+      }
+    }
+
+    document.getElementById('publishBtn').addEventListener('click', async () => {
+      ghTokenEl.value = localStorage.getItem('lws_gh_token') || '';
+      ghRepoEl.value = localStorage.getItem('lws_gh_repo') || 'my-live-site';
+      await updateShareLinks();
+      publishModal.classList.add('open');
+    });
+
+    document.getElementById('closeModalBtn').addEventListener('click', () => publishModal.classList.remove('open'));
+    publishModal.addEventListener('click', (e) => { if (e.target === publishModal) publishModal.classList.remove('open'); });
+
+    document.querySelectorAll('.p-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.p-tab').forEach((t) => t.classList.remove('active'));
+        document.querySelectorAll('.p-panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('panel-' + btn.dataset.ptab).classList.add('active');
+      });
+    });
+
+    document.querySelectorAll('[data-copy]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const input = document.getElementById(btn.dataset.copy);
+        try { await navigator.clipboard.writeText(input.value); }
+        catch { input.select(); document.execCommand('copy'); }
+        showToast('Copied to clipboard!');
+      });
+    });
+
+    document.getElementById('ghDeployBtn').addEventListener('click', async () => {
+      const token = ghTokenEl.value.trim();
+      const repo = ghRepoEl.value.trim().replace(/[^a-zA-Z0-9._-]/g, '-');
+      const path = (ghPathEl.value.trim() || 'index.html').replace(/^\/+/, '');
+
+      if (!token || !repo) {
+        ghStatus.className = 'status-box show err';
+        ghStatus.textContent = 'Please enter both your GitHub token and a repository name.';
+        return;
+      }
+
+      localStorage.setItem('lws_gh_token', token);
+      localStorage.setItem('lws_gh_repo', repo);
+
+      const deployBtn = document.getElementById('ghDeployBtn');
+      deployBtn.disabled = true;
+      ghStatus.className = 'status-box show';
+      ghStatus.textContent = 'Connecting to GitHub...';
+
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      };
+
+      try {
+        const userRes = await fetch('https://api.github.com/user', { headers });
+        if (!userRes.ok) throw new Error('Invalid GitHub token or missing permissions.');
+        const user = await userRes.json();
+        const owner = user.login;
+
+        ghStatus.textContent = `Checking repository ${owner}/${repo}...`;
+        let repoRes = await fetch(`https://api.github.com/repos/${owner}/${repo}`, { headers });
+        let defaultBranch = 'main';
+        if (repoRes.status === 404) {
+          ghStatus.textContent = `Creating public repository ${owner}/${repo}...`;
+          const createRes = await fetch('https://api.github.com/user/repos', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ name: repo, private: false, auto_init: true, description: 'Published from Live Web Studio' })
+          });
+          if (!createRes.ok) {
+            const err = await createRes.json();
+            throw new Error(err.message || 'Could not create repository.');
+          }
+          const created = await createRes.json();
+          defaultBranch = created.default_branch || 'main';
+        } else if (repoRes.ok) {
+          const existing = await repoRes.json();
+          defaultBranch = existing.default_branch || 'main';
+        } else {
+          throw new Error('Failed to access repository.');
+        }
+
+        ghStatus.textContent = `Uploading ${path}...`;
+        let sha;
+        const fileCheck = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=${defaultBranch}`, { headers });
+        if (fileCheck.ok) {
+          const fileData = await fileCheck.json();
+          sha = fileData.sha;
+        }
+
+        const uploadRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify({
+            message: `Publish ${path} via Live Web Studio`,
+            content: utf8ToBase64(buildDocument()),
+            branch: defaultBranch,
+            ...(sha ? { sha } : {})
+          })
+        });
+        if (!uploadRes.ok) {
+          const err = await uploadRes.json();
+          throw new Error(err.message || 'Failed to upload HTML file.');
+        }
+
+        ghStatus.textContent = 'Enabling GitHub Pages...';
+        await fetch(`https://api.github.com/repos/${owner}/${repo}/pages`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ source: { branch: defaultBranch, path: '/' } })
+        }).catch(() => {});
+
+        const liveUrl = `https://${owner.toLowerCase()}.github.io/${repo}/${path === 'index.html' ? '' : path}`;
+        ghStatus.className = 'status-box show ok';
+        ghStatus.innerHTML = `✅ <strong>Published!</strong><br>Your live URL (may take 30–90 seconds to go live on first deploy):<br><a href="${liveUrl}" target="_blank" rel="noopener">${liveUrl}</a>`;
+        showToast('Website published to GitHub Pages!');
+      } catch (err) {
+        ghStatus.className = 'status-box show err';
+        ghStatus.textContent = 'Error: ' + err.message;
+      } finally {
+        deployBtn.disabled = false;
+      }
+    });
+
+    document.getElementById('exitViewerBtn').addEventListener('click', async () => {
+      document.body.classList.remove('viewer-mode');
+      const { encoded } = await encodeState({ h: htmlEl.value, c: cssEl.value, j: jsEl.value });
+      history.replaceState(null, '', '#code=' + encoded);
+    });
+
+    const resizer = document.getElementById('resizer');
+    const editorPane = document.getElementById('editorPane');
+    const workspace = document.getElementById('workspace');
+    let isDragging = false;
+    resizer.addEventListener('mousedown', () => { isDragging = true; resizer.classList.add('dragging'); preview.style.pointerEvents = 'none'; });
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      const rect = workspace.getBoundingClientRect();
+      const pct = ((e.clientX - rect.left) / rect.width) * 100;
+      if (pct > 18 && pct < 82) editorPane.style.width = pct + '%';
+    });
+    window.addEventListener('mouseup', () => {
+      if (!isDragging) return;
+      isDragging = false;
+      resizer.classList.remove('dragging');
+      preview.style.pointerEvents = 'auto';
+    });
+
+    async function init() {
+      applyTheme(localStorage.getItem('lws_theme') || 'dark');
+      const hash = window.location.hash;
+      if (hash.startsWith('#code=') || hash.startsWith('#view=')) {
+        try {
+          const state = await decodeState(hash.slice(6));
+          htmlEl.value = state.h ?? '';
+          cssEl.value = state.c ?? '';
+          jsEl.value = state.j ?? '';
+          if (hash.startsWith('#view=')) document.body.classList.add('viewer-mode');
+          runCode();
+          return;
+        } catch { showToast('Could not load code from link'); }
+      }
+      const saved = localStorage.getItem('lws_saved_code');
+      if (saved) {
+        try {
+          const state = JSON.parse(saved);
+          htmlEl.value = state.h ?? DEFAULT_HTML;
+          cssEl.value = state.c ?? DEFAULT_CSS;
+          jsEl.value = state.j ?? DEFAULT_JS;
+          runCode();
+          return;
+        } catch {}
+      }
+      htmlEl.value = DEFAULT_HTML;
+      cssEl.value = DEFAULT_CSS;
+      jsEl.value = DEFAULT_JS;
+      runCode();
+    }
+
+    init();
+  </script>
+</body>
+</html>
